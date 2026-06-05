@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hello World — Stackbox CMS</title>
+  <meta name="description" content="A first blog post generated from markdown.">
+  <meta property="og:title" content="Hello World — Stackbox CMS">
+  <meta property="og:description" content="A first blog post generated from markdown.">
+  <style>
+    slot {
+      display: contents;
+    }
+
+    :root {
+      --text: #1a1a1a;
+      --muted: #555;
+      --border: #e0e0e0;
+      --bg-aside: #f6f6f6;
+      --link: #0b57d0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .wrap {
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+    }
+
+    header {
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header .site-name {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    header .tagline {
+      margin: 0.35rem 0 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    main {
+      display: grid;
+      gap: 2rem;
+    }
+
+    @media (min-width: 36rem) {
+      main.has-aside {
+        grid-template-columns: 1fr 12rem;
+        align-items: start;
+      }
+    }
+
+    article h1 {
+      margin: 0 0 0.75rem;
+      font-size: 1.75rem;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    article .lede {
+      margin: 0 0 1.5rem;
+      font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    article h2 {
+      margin: 2rem 0 0.75rem;
+      font-size: 1.15rem;
+    }
+
+    article p {
+      margin: 0 0 1rem;
+    }
+
+    article ul {
+      margin: 0 0 1rem;
+      padding-left: 1.35rem;
+    }
+
+    article li {
+      margin-bottom: 0.35rem;
+    }
+
+    a {
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    aside {
+      padding: 1rem 1.1rem;
+      background: var(--bg-aside);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 0.875rem;
+    }
+
+    aside h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    aside dl {
+      margin: 0;
+    }
+
+    aside dt {
+      margin: 0.75rem 0 0.15rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    aside dt:first-of-type {
+      margin-top: 0;
+    }
+
+    aside dd {
+      margin: 0;
+    }
+
+    aside .tags {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    aside .tags li {
+      padding: 0.15rem 0.5rem;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      font-size: 0.8rem;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p class="site-name">Stackbox CMS</p>
+      <p class="tagline">Content management built for humans and AI agents.</p>
+    </header>
+
+    <main class="has-aside">
+      <article
+        data-content-type="article"
+        data-slug="getting-started"
+      >
+        <h1>Hello World</h1>
+        <p class="lede">
+          Stackbox CMS stores content in a structured form so agents can read, summarize,
+          and update pages without guessing at layout or meaning.
+        </p>
+        <p>Welcome to the <strong>Stackbox CMS</strong> blog.</p>
+<p>This page was generated from a markdown file in <code>content/posts/</code>.</p>
+<h2>What you get</h2>
+<ul>
+<li>A URL path at <code>/blog/hello-world</code></li>
+<li>Title and description from frontmatter</li>
+<li>Markdown converted to HTML in the article body</li>
+</ul>
+
+      </article>
+
+      <aside aria-label="Article metadata">
+        <h2>Metadata</h2>
+        <dl>
+          <dt>Author</dt>
+          <dd>Stackbox Team</dd>
+          <dt>Published</dt>
+          <dd><time datetime="2026-06-04">June 4, 2026</time></dd>
+          <dt>Updated</dt>
+          <dd><time datetime="2026-06-04">June 4, 2026</time></dd>
+          <dt>Tags</dt>
+          <dd>
+            <ul class="tags">
+              <li>getting-started</li>
+              <li>agents</li>
+              <li>cms</li>
+            </ul>
+          </dd>
+        </dl>
+      </aside>
+    </main>
+
+    <footer>
+      <p>© 2026 Stackbox CMS · Template: <code>templates/base.template.ts</code></p>
+    </footer>
+  </div>
+</body>
+</html>

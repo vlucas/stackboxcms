@@ -1,0 +1,8 @@
+import baseTemplate from "../templates/base.template.ts";
+import blogModule from "../modules/blog/module.ts";
+
+export default blogModule.source({
+  contentPath: "content/posts",
+  pathPrefix: "/blog",
+  template: baseTemplate,
+});
