@@ -1,3 +1,4 @@
+import { html, type HSHtml } from "@hyperspan/html";
 import type { z } from "zod";
 import { isModule } from "./modules.ts";
 import type { SitePage, RenderContext } from "./pages.ts";
@@ -21,6 +22,10 @@ export function slotSentinel(name: string): string {
   return `${SLOT_SENTINEL_PREFIX}${name}-->`;
 }
 
+type HtmlSafe = ReturnType<typeof html.raw>;
+export type { HSHtml } from "@hyperspan/html";
+export type SlotRenderValue = HSHtml | HtmlSafe | Promise<HSHtml>;
+
 export type Slot<
   TContent = DefaultSlotContent,
   D extends SlotDefinition = SlotDefinition,
@@ -28,7 +33,7 @@ export type Slot<
   readonly name: D["name"];
   readonly definition: D;
   readonly content: readonly TContent[];
-  render(): string;
+  render(): SlotRenderValue;
 };
 
 export type TemplateSlotsFrom<S extends readonly SlotDefinition[]> = {
@@ -43,28 +48,28 @@ export function renderSlotContent(
   items: readonly unknown[],
   ctx: RenderContext,
   schema: z.ZodTypeAny | undefined,
-): string {
-  const chunks: string[] = [];
-  for (const item of items) {
-    try {
-      validateSlotContentItem(slotName, item, schema);
-    } catch (err) {
-      throw new RenderError(
-        err instanceof Error ? err.message : String(err),
-      );
-    }
+): Promise<HSHtml> {
+  return Promise.all(
+    items.map(async (item) => {
+      try {
+        validateSlotContentItem(slotName, item, schema);
+      } catch (err) {
+        throw new RenderError(
+          err instanceof Error ? err.message : String(err),
+        );
+      }
 
-    if (typeof item === "string") {
-      chunks.push(item);
-    } else if (isModule(item)) {
-      chunks.push(item.render(ctx));
-    } else {
+      if (typeof item === "string") {
+        return html.raw(item);
+      }
+      if (isModule(item)) {
+        return item.render(ctx);
+      }
       throw new RenderError(
         "invalid slot content; expected module or HTML string",
       );
-    }
-  }
-  return chunks.join("");
+    }),
+  ).then((chunks) => html`${chunks}`);
 }
 
 export function createStubSlot<
@@ -75,7 +80,7 @@ export function createStubSlot<
     definition,
     content: [],
     render() {
-      return slotSentinel(definition.name);
+      return html.raw(slotSentinel(definition.name));
     },
   };
 }

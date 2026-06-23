@@ -1,15 +1,18 @@
 import type { Page, PageSource, RenderContext, SitePage } from "./pages.ts";
+import type { HSHtml } from "@hyperspan/html";
 import type { TemplateDescriptor } from "./templates.ts";
+
+export type ModuleRenderResult = HSHtml | Promise<HSHtml>;
 
 export type Module = {
   readonly __kind: "module";
   readonly name: string;
-  render(ctx: RenderContext): string;
+  render(ctx: RenderContext): ModuleRenderResult;
 };
 
 type ModuleDef<TOptions = undefined> = {
   name: string;
-  render(options: TOptions, ctx?: RenderContext): string;
+  render(options: TOptions, ctx?: RenderContext): ModuleRenderResult;
   resolvePages?: (
     options: TOptions & { template: TemplateDescriptor<string, string> },
     ctx: RenderContext,

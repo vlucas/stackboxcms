@@ -1,7 +1,6 @@
 import baseTemplate from "../templates/base.template.ts";
 import { createPage } from "../../../cms/pages.ts";
 import blogModule from "../../../cms/modules/blog/module.ts";
-import htmlModule from "../../../cms/modules/html/module.ts";
 
 export default createPage(baseTemplate, {
   path: "/getting-started",
@@ -21,6 +20,6 @@ export default createPage(baseTemplate, {
       }),
       "<p>Or pass HTML directly as a string.</p>",
     ],
-    footer: [htmlModule({ html: "<p>Updated today</p>" })],
+    footer: ["<p>Updated today</p>"],
   },
 });

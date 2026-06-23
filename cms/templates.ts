@@ -1,3 +1,4 @@
+import { render, type HSHtml } from "@hyperspan/html";
 import type { z } from "zod";
 import { isSite, type SiteSettings } from "./site.ts";
 import type { PageRenderView } from "./pages.ts";
@@ -27,7 +28,7 @@ export type SlotMeta = {
 export type TemplateRenderContext<
   S extends readonly SlotDefinition[] = readonly SlotDefinition[],
 > = {
-  head?: string;
+  head?: HSHtml;
   site: SiteSettings;
   page: PageRenderView;
   slots: TemplateSlotsFrom<S>;
@@ -35,11 +36,11 @@ export type TemplateRenderContext<
 
 /** Widened render signature stored on descriptors at runtime. */
 export type TemplateRenderFn = (ctx: {
-  head?: string;
+  head?: HSHtml;
   site: SiteSettings;
   page: PageRenderView;
   slots: Record<string, import("./slot-handle.ts").Slot>;
-}) => string;
+}) => HSHtml;
 
 export type TemplateDescriptor<
   Slots extends string = string,
@@ -167,7 +168,7 @@ export function createTemplate<const S extends readonly SlotDefinition[]>(
     site: SiteSettings;
     slots: S;
     title?: (pageTitle: string, site: SiteSettings) => string;
-    render: (ctx: TemplateRenderContext<S>) => string;
+    render: (ctx: TemplateRenderContext<S>) => HSHtml;
   },
 ): TemplateDescriptor<
   SlotNamesFrom<S>,
@@ -187,11 +188,13 @@ export function createTemplate<const S extends readonly SlotDefinition[]>(
   const entries = validateSlotDefinitions(def.slots);
   const stubSlots = buildStubSlots(def.slots);
 
-  const validationHtml = def.render({
-    site: def.site,
-    page: stubPage,
-    slots: stubSlots,
-  });
+  const validationHtml = render(
+    def.render({
+      site: def.site,
+      page: stubPage,
+      slots: stubSlots,
+    }),
+  );
 
   validateRenderOutput(
     validationHtml,

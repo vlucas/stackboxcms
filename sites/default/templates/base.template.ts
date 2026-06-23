@@ -1,3 +1,4 @@
+import { html } from "@hyperspan/html";
 import { createTemplate } from "../../../cms/templates.ts";
 import site from "../site.ts";
 
@@ -122,13 +123,12 @@ export default createTemplate({
     { name: "sidebar" },
     { name: "footer" },
   ],
-  render({ head, site, page, slots }) {
-    return `<!DOCTYPE html>
+  render({ head, site, slots }) {
+    return html`<!DOCTYPE html>
 <html lang="en">
 <head>
   ${head ?? ""}
-  <style>${styles}
-  </style>
+  <style>${html.raw(styles)}</style>
 </head>
 <body>
   <div class="wrap">

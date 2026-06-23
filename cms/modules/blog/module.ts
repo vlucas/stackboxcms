@@ -1,6 +1,6 @@
 import { createPage } from "../../pages.ts";
+import { html } from "@hyperspan/html";
 import { createModule } from "../../modules.ts";
-import htmlModule from "../html/module.ts";
 import { discoverPosts } from "./posts.ts";
 
 export default createModule<{
@@ -11,23 +11,21 @@ export default createModule<{
   name: "blog",
   render({ contentPath, pathPrefix, enabled = true }, ctx) {
     if (!enabled) {
-      return "";
+      return html``;
     }
 
     const posts = discoverPosts({ contentPath, pathPrefix }, ctx!);
 
     if (posts.length === 0) {
-      return "<p>No blog posts found.</p>";
+      return html`<p>No blog posts found.</p>`;
     }
 
-    const items = posts
-      .map(
-        (post) =>
-          `<li><a href="${post.path}">${post.title}</a></li>`,
-      )
-      .join("");
-
-    return `<h2>From the blog</h2><ul>${items}</ul>`;
+    return html`<h2>From the blog</h2>
+<ul>
+  ${posts.map(
+    (post) => html`<li><a href="${post.path}">${post.title}</a></li>`,
+  )}
+</ul>`;
   },
   async resolvePages({ contentPath, pathPrefix, template }, ctx) {
     const posts = discoverPosts({ contentPath, pathPrefix }, ctx);
@@ -39,12 +37,10 @@ export default createModule<{
         meta: post.description ? { description: post.description } : undefined,
         slots: {
           content: [
-            htmlModule({
-              html: `<article data-content-type="article" data-slug="${post.slug}">
+            `<article data-content-type="article" data-slug="${post.slug}">
   <h1>${post.title}</h1>
   ${post.bodyHtml}
 </article>`,
-            }),
           ],
         },
       }),

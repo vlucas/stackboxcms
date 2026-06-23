@@ -1,3 +1,4 @@
+import { renderAsync } from "@hyperspan/html";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isPage, type SitePage, type RenderContext, toPageRenderView } from "./pages.ts";
@@ -36,12 +37,14 @@ export async function renderPage(
     meta: page.meta,
   });
 
-  return page.template.render({
-    head,
-    site,
-    page: toPageRenderView(page),
-    slots,
-  });
+  return renderAsync(
+    page.template.render({
+      head,
+      site,
+      page: toPageRenderView(page),
+      slots,
+    }),
+  );
 }
 
 export async function renderPageFile(
