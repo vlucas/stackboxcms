@@ -1,8 +1,8 @@
 import baseTemplate from "../templates/base.template.ts";
-import { createPage } from "../cms/pages.ts";
-import blogModule from "../modules/blog/module.ts";
-import headingModule from "../modules/heading/module.ts";
-import htmlModule from "../modules/html/module.ts";
+import { createPage } from "../../../cms/pages.ts";
+import blogModule from "../../../cms/modules/blog/module.ts";
+import headingModule from "../../../cms/modules/heading/module.ts";
+import htmlModule from "../../../cms/modules/html/module.ts";
 import site from "../site.ts";
 
 export default createPage(baseTemplate, {

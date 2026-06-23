@@ -1,4 +1,4 @@
-import { createModule } from "../../cms/modules.ts";
+import { createModule } from "../../modules.ts";
 
 export default createModule<{ html: string }>({
   name: "html",

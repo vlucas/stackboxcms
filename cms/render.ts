@@ -1,35 +1,42 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildSite } from "./cms/build-site.ts";
-import { urlPathToOutputFile } from "./cms/paths.ts";
-import { isPage } from "./cms/pages.ts";
-import { RenderError, renderPage } from "./cms/render-page.ts";
-import { loadSite } from "./cms/site.ts";
+import { buildSite } from "./build-site.ts";
+import { resolveSiteDist, resolveSiteRoot, urlPathToOutputFile } from "./paths.ts";
+import { isPage } from "./pages.ts";
+import { RenderError, renderPage } from "./render-page.ts";
+import { loadSite } from "./site.ts";
 
-function parseArgs(argv: string[]): { pagePath?: string; outPath?: string } {
+function parseArgs(argv: string[]): {
+  siteName: string;
+  pagePath?: string;
+  outPath?: string;
+} {
+  let siteName = "default";
   let pagePath: string | undefined;
   let outPath: string | undefined;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
-    if (arg === "--out" && argv[i + 1]) {
+    if (arg === "--site" && argv[i + 1]) {
+      siteName = argv[++i]!;
+    } else if (arg === "--out" && argv[i + 1]) {
       outPath = argv[++i];
     } else if (!arg.startsWith("-")) {
       pagePath = arg;
     }
   }
 
-  return { pagePath, outPath };
+  return { siteName, pagePath, outPath };
 }
 
 async function renderSinglePage(
   pagePath: string,
-  projectRoot: string,
+  siteRoot: string,
   outPath?: string,
 ): Promise<void> {
-  const site = await loadSite(projectRoot);
-  const absolute = resolve(projectRoot, pagePath);
+  const site = await loadSite(siteRoot);
+  const absolute = resolve(siteRoot, pagePath);
   const url = pathToFileURL(absolute).href;
   const imported = await import(url);
   const page = imported.default;
@@ -40,33 +47,34 @@ async function renderSinglePage(
     );
   }
 
-  const html = await renderPage(page, projectRoot, site);
+  const html = await renderPage(page, siteRoot, site);
 
   if (outPath) {
-    const absoluteOut = resolve(projectRoot, outPath);
+    const absoluteOut = resolve(siteRoot, outPath);
     mkdirSync(dirname(absoluteOut), { recursive: true });
     writeFileSync(absoluteOut, html, "utf8");
     console.log(`Wrote ${outPath}`);
     return;
   }
 
-  const outputFile = join("dist", urlPathToOutputFile(page.path));
-  const absoluteOut = resolve(projectRoot, outputFile);
+  const outputFile = join(resolveSiteDist(siteRoot), urlPathToOutputFile(page.path));
+  const absoluteOut = resolve(outputFile);
   mkdirSync(dirname(absoluteOut), { recursive: true });
   writeFileSync(absoluteOut, html, "utf8");
   console.log(`Wrote ${outputFile}`);
 }
 
 async function runCli(): Promise<void> {
-  const { pagePath, outPath } = parseArgs(process.argv.slice(2));
-  const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)));
+  const { siteName, pagePath, outPath } = parseArgs(process.argv.slice(2));
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const siteRoot = resolveSiteRoot(repoRoot, siteName);
 
   if (!pagePath) {
-    await buildSite(projectRoot, "dist");
+    await buildSite(siteRoot);
     return;
   }
 
-  await renderSinglePage(pagePath, projectRoot, outPath);
+  await renderSinglePage(pagePath, siteRoot, outPath);
 }
 
 const isMain =

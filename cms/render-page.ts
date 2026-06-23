@@ -6,7 +6,7 @@ import type { SiteSettings } from "./site.ts";
 import { PageValidationError } from "./pages.ts";
 import { HEAD_PLACEHOLDER, type TemplateDescriptor } from "./templates.ts";
 import { renderStandardHead } from "./render-head.ts";
-import { parseTemplateSlots, type TemplateSlot } from "../parse-template-slots.ts";
+import { parseTemplateSlots, type TemplateSlot } from "./parse-template-slots.ts";
 
 export class RenderError extends Error {
   constructor(message: string) {
@@ -100,12 +100,12 @@ function replaceSlotBlocks(html: string, slots: TemplateSlot[], contentByName: R
 
 export async function renderPage(
   page: Page,
-  projectRoot: string = process.cwd(),
+  siteRoot: string,
   site: SiteSettings,
 ): Promise<string> {
   validateRequiredSlots(page);
 
-  const ctx: RenderContext = { projectRoot, site };
+  const ctx: RenderContext = { siteRoot, site };
 
   let html = page.template.html;
 
@@ -141,10 +141,10 @@ export async function renderPage(
 
 export async function renderPageFile(
   pagePath: string,
-  projectRoot: string = process.cwd(),
+  siteRoot: string,
   site: SiteSettings,
 ): Promise<string> {
-  const absolute = resolve(projectRoot, pagePath);
+  const absolute = resolve(siteRoot, pagePath);
   const url = pathToFileURL(absolute).href;
   const imported = await import(url);
   const page = imported.default;
@@ -155,5 +155,5 @@ export async function renderPageFile(
     );
   }
 
-  return renderPage(page, projectRoot, site);
+  return renderPage(page, siteRoot, site);
 }

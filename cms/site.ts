@@ -42,8 +42,8 @@ export function isSite(value: unknown): value is SiteSettings {
   );
 }
 
-export async function loadSite(projectRoot: string): Promise<SiteSettings> {
-  const sitePath = resolve(projectRoot, "site.ts");
+export async function loadSite(siteRoot: string): Promise<SiteSettings> {
+  const sitePath = resolve(siteRoot, "site.ts");
   const url = pathToFileURL(sitePath).href;
   const imported = await import(url);
   const site = imported.default;

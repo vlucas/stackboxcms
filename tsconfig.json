@@ -10,13 +10,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": [
-    "cms/**/*.ts",
-    "templates/**/*.ts",
-    "modules/**/*.ts",
-    "pages/**/*.ts",
-    "parse-template-slots.ts",
-    "render.ts",
-    "site.ts"
-  ]
+  "include": ["cms/**/*.ts", "sites/**/*.ts"]
 }

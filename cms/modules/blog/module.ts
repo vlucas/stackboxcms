@@ -1,5 +1,5 @@
-import { createPage } from "../../cms/pages.ts";
-import { createModule } from "../../cms/modules.ts";
+import { createPage } from "../../pages.ts";
+import { createModule } from "../../modules.ts";
 import htmlModule from "../html/module.ts";
 import { discoverPosts } from "./posts.ts";
 

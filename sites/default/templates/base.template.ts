@@ -1,14 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Getting started — Stackbox CMS</title>
-  <meta name="description" content="A quick introduction to Stackbox CMS and how agents can work with structured content.">
-  <meta property="og:title" content="Getting started — Stackbox CMS">
-  <meta property="og:description" content="A quick introduction to Stackbox CMS and how agents can work with structured content.">
-  <meta property="og:image" content="https://example.com/og.png">
-  <style>
+import { createTemplate } from "../../../cms/templates.ts";
+import site from "../site.ts";
+
+const styles = `
     slot {
       display: contents;
     }
@@ -174,14 +167,85 @@
       font-size: 0.85rem;
       color: var(--muted);
     }
+`;
 
+export default createTemplate((t) =>
+  t
+    .slot("siteName", {
+      defaultContent: `<p class="site-name">${site.config.name}</p>`,
+    })
+    .slot("tagline", {
+      defaultContent: `<p class="tagline">Content management built for humans and AI agents.</p>`,
+    })
+    .slot("articleTitle", { required: true })
+    .slot("articleLede", {
+      defaultContent: `<p class="lede">
+          Stackbox CMS stores content in a structured form so agents can read, summarize,
+          and update pages without guessing at layout or meaning.
+        </p>`,
+    })
+    .slot("articleBody", {
+      defaultContent: `<h2>Why structure matters</h2>
+        <p>
+          Plain HTML is fine for browsers, but agents work better when landmarks, metadata,
+          and content types are explicit. This base template uses slots to mark editable
+          regions with default content agents and tools can read or replace.
+        </p>
+
+        <h2>What to do next</h2>
+        <p>When you extend the project, typical steps look like this:</p>
+        <ul>
+          <li>Define a content model (title, body, tags, dates).</li>
+          <li>Wire a render step that fills slots from stored data.</li>
+          <li>Expose a read API or MCP tools so agents can list and fetch pages safely.</li>
+        </ul>
+
+        <h2>Editing this page</h2>
+        <p>
+          Pages wire modules into template slots via <code>createPage()</code>.
+          Each <code>&lt;slot name=""&gt;</code> marks an editable region; exactly one slot
+          carries <code>data-default</code>.
+        </p>`,
+      default: true,
+    })
+    .slot("author", { defaultContent: `<dd>Stackbox Team</dd>` })
+    .slot("published", {
+      defaultContent: `<dd><time datetime="2026-06-04">June 4, 2026</time></dd>`,
+    })
+    .slot("updated", {
+      defaultContent: `<dd><time datetime="2026-06-04">June 4, 2026</time></dd>`,
+    })
+    .slot("tags", {
+      defaultContent: `<ul class="tags">
+              <li>getting-started</li>
+              <li>agents</li>
+              <li>cms</li>
+            </ul>`,
+    })
+    .html(
+      ({
+        __head,
+        siteName,
+        tagline,
+        articleTitle,
+        articleLede,
+        articleBody,
+        author,
+        published,
+        updated,
+        tags,
+      }) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+  ${__head}
+  <style>${styles}
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <p class="site-name">Stackbox CMS</p>
-      <p class="tagline">Content management built for humans and AI agents.</p>
+      ${siteName}
+      ${tagline}
     </header>
 
     <main class="has-aside">
@@ -189,30 +253,23 @@
         data-content-type="article"
         data-slug="getting-started"
       >
-        <span class="eyebrow">Guide</span><h1>Getting started</h1>
-        <p class="lede">
-          Stackbox CMS stores content in a structured form so agents can read, summarize,
-          and update pages without guessing at layout or meaning.
-        </p>
-        <p>Blog module (contentPath: <code>content/posts</code>)</p><footer><p>Updated today</p></footer><p>Or pass HTML directly as a string.</p>
+        ${articleTitle}
+        ${articleLede}
+        ${articleBody}
       </article>
 
       <aside aria-label="Article metadata">
         <h2>Metadata</h2>
         <dl>
           <dt>Author</dt>
-          <dd>Stackbox Team</dd>
+          ${author}
           <dt>Published</dt>
-          <dd><time datetime="2026-06-04">June 4, 2026</time></dd>
+          ${published}
           <dt>Updated</dt>
-          <dd><time datetime="2026-06-04">June 4, 2026</time></dd>
+          ${updated}
           <dt>Tags</dt>
           <dd>
-            <ul class="tags">
-              <li>getting-started</li>
-              <li>agents</li>
-              <li>cms</li>
-            </ul>
+            ${tags}
           </dd>
         </dl>
       </aside>
@@ -223,4 +280,6 @@
     </footer>
   </div>
 </body>
-</html>
+</html>`,
+    ),
+);

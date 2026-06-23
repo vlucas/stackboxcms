@@ -1,4 +1,4 @@
-import { parseTemplateSlots } from "../parse-template-slots.ts";
+import { parseTemplateSlots } from "./parse-template-slots.ts";
 
 export const HEAD_PLACEHOLDER = "<!--__STACKBOX_HEAD__-->";
 

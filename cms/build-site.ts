@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { urlPathToOutputFile } from "./paths.ts";
+import { urlPathToOutputFile, resolveSiteDist } from "./paths.ts";
 import { isPage, isPageSource, type Page, type RenderContext } from "./pages.ts";
 import { renderPage } from "./render-page.ts";
 import { loadSite, type SiteSettings } from "./site.ts";
@@ -44,7 +44,7 @@ async function loadPagesFromEntry(
     return exported.resolve(ctx);
   }
 
-  const relativePath = relative(ctx.projectRoot, entryPath);
+  const relativePath = relative(ctx.siteRoot, entryPath);
   throw new BuildError(
     `${relativePath} must default-export a Page or PageSource`,
   );
@@ -70,11 +70,11 @@ export type BuiltPage = {
 };
 
 export async function collectPages(
-  projectRoot: string,
+  siteRoot: string,
   site: SiteSettings,
 ): Promise<Page[]> {
-  const ctx: RenderContext = { projectRoot, site };
-  const pagesDir = resolve(projectRoot, "pages");
+  const ctx: RenderContext = { siteRoot, site };
+  const pagesDir = resolve(siteRoot, "pages");
   const entries = findPageFiles(pagesDir);
   const pages: Page[] = [];
 
@@ -88,16 +88,16 @@ export async function collectPages(
 }
 
 export async function buildSite(
-  projectRoot: string,
-  outDir = "dist",
+  siteRoot: string,
+  outDir = resolveSiteDist(siteRoot),
 ): Promise<BuiltPage[]> {
-  const site = await loadSite(projectRoot);
-  const pages = await collectPages(projectRoot, site);
-  const absoluteOutDir = resolve(projectRoot, outDir);
+  const site = await loadSite(siteRoot);
+  const pages = await collectPages(siteRoot, site);
+  const absoluteOutDir = resolve(outDir);
   const built: BuiltPage[] = [];
 
   for (const page of pages) {
-    const html = await renderPage(page, projectRoot, site);
+    const html = await renderPage(page, siteRoot, site);
     const outputFile = urlPathToOutputFile(page.path);
     const absolute = resolve(absoluteOutDir, outputFile);
 

@@ -13,7 +13,7 @@ export type PageMeta = {
 };
 
 export type RenderContext = {
-  projectRoot: string;
+  siteRoot: string;
   site: SiteSettings;
 };
 

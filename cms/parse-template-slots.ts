@@ -181,7 +181,10 @@ async function runCli(): Promise<void> {
       throw new Error(`${arg} must default-export a template descriptor with html`);
     }
   } else {
-    const templatePath = resolve(process.cwd(), arg ?? "templates/base.template.ts");
+    const templatePath = resolve(
+      process.cwd(),
+      arg ?? "sites/default/templates/base.template.ts",
+    );
     if (templatePath.endsWith(".template.ts")) {
       const url = pathToFileURL(templatePath).href;
       const imported = await import(url);

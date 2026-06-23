@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "parse-slots": "tsx parse-template-slots.ts",
-    "render": "tsx render.ts",
+    "parse-slots": "tsx cms/parse-template-slots.ts",
+    "render": "tsx cms/render.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

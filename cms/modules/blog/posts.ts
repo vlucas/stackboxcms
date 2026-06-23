@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
 import { marked } from "marked";
-import type { RenderContext } from "../../cms/pages.ts";
+import type { RenderContext } from "../../pages.ts";
 
 export type BlogPost = {
   slug: string;
@@ -48,7 +48,7 @@ export function discoverPosts(
   options: BlogDiscoverOptions,
   ctx: RenderContext,
 ): BlogPost[] {
-  const absoluteDir = resolve(ctx.projectRoot, options.contentPath);
+  const absoluteDir = resolve(ctx.siteRoot, options.contentPath);
   const files = readdirSync(absoluteDir)
     .filter((name) => extname(name) === ".md")
     .sort();
