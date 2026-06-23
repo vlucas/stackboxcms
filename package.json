@@ -4,14 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "render": "tsx cms/render.ts",
-    "test": "node --import tsx --test cms/async-render.test.ts",
+    "render": "stackbox-cms",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hyperspan/html": "^1.0.3",
-    "marked": "^15.0.12",
-    "zod": "^4.4.3"
+    "@stackbox/cms": "file:../stackbox-cms-package"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",

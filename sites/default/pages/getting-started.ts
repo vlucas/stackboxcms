@@ -1,6 +1,6 @@
 import baseTemplate from "../templates/base.template.ts";
-import { createPage } from "../../../cms/pages.ts";
-import blogModule from "../../../cms/modules/blog/module.ts";
+import { createPage } from "@stackbox/cms";
+import blogModule from "@stackbox/cms/modules/blog";
 
 export default createPage(baseTemplate, {
   path: "/getting-started",

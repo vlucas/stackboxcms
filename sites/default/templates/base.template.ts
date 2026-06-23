@@ -1,5 +1,5 @@
 import { html } from "@hyperspan/html";
-import { createTemplate } from "../../../cms/templates.ts";
+import { createTemplate } from "@stackbox/cms";
 import site from "../site.ts";
 
 const styles = `

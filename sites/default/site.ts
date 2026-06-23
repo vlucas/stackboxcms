@@ -1,4 +1,4 @@
-import { createSite } from "../../cms/site.ts";
+import { createSite } from "@stackbox/cms";
 
 export default createSite({
   name: "Stackbox CMS",
