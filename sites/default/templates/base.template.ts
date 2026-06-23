@@ -2,10 +2,6 @@ import { createTemplate } from "../../../cms/templates.ts";
 import site from "../site.ts";
 
 const styles = `
-    slot {
-      display: contents;
-    }
-
     :root {
       --text: #1a1a1a;
       --muted: #555;
@@ -46,52 +42,43 @@ const styles = `
       letter-spacing: -0.02em;
     }
 
-    header .tagline {
-      margin: 0.35rem 0 0;
-      font-size: 0.95rem;
-      color: var(--muted);
-    }
-
     main {
       display: grid;
       gap: 2rem;
     }
 
     @media (min-width: 36rem) {
-      main.has-aside {
+      main.has-sidebar {
         grid-template-columns: 1fr 12rem;
         align-items: start;
       }
     }
 
-    article h1 {
+    .content :is(h1, h2, h3) {
       margin: 0 0 0.75rem;
-      font-size: 1.75rem;
       line-height: 1.25;
       letter-spacing: -0.02em;
     }
 
-    article .lede {
-      margin: 0 0 1.5rem;
-      font-size: 1.1rem;
-      color: var(--muted);
+    .content h1 {
+      font-size: 1.75rem;
     }
 
-    article h2 {
-      margin: 2rem 0 0.75rem;
+    .content h2 {
+      margin-top: 2rem;
       font-size: 1.15rem;
     }
 
-    article p {
+    .content p {
       margin: 0 0 1rem;
     }
 
-    article ul {
+    .content ul {
       margin: 0 0 1rem;
       padding-left: 1.35rem;
     }
 
-    article li {
+    .content li {
       margin-bottom: 0.35rem;
     }
 
@@ -105,7 +92,7 @@ const styles = `
       text-decoration-thickness: 2px;
     }
 
-    aside {
+    .sidebar {
       padding: 1rem 1.1rem;
       background: var(--bg-aside);
       border: 1px solid var(--border);
@@ -113,54 +100,13 @@ const styles = `
       font-size: 0.875rem;
     }
 
-    aside h2 {
-      margin: 0 0 0.75rem;
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+    .page-footer {
+      margin-top: 2rem;
+      font-size: 0.875rem;
       color: var(--muted);
     }
 
-    aside dl {
-      margin: 0;
-    }
-
-    aside dt {
-      margin: 0.75rem 0 0.15rem;
-      font-weight: 600;
-      color: var(--muted);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    aside dt:first-of-type {
-      margin-top: 0;
-    }
-
-    aside dd {
-      margin: 0;
-    }
-
-    aside .tags {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-    }
-
-    aside .tags li {
-      padding: 0.15rem 0.5rem;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 3px;
-      font-size: 0.8rem;
-    }
-
-    footer {
+    .site-footer {
       margin-top: 3rem;
       padding-top: 1.5rem;
       border-top: 1px solid var(--border);
@@ -169,117 +115,46 @@ const styles = `
     }
 `;
 
-export default createTemplate((t) =>
-  t
-    .slot("siteName", {
-      defaultContent: `<p class="site-name">${site.config.name}</p>`,
-    })
-    .slot("tagline", {
-      defaultContent: `<p class="tagline">Content management built for humans and AI agents.</p>`,
-    })
-    .slot("articleTitle", { required: true })
-    .slot("articleLede", {
-      defaultContent: `<p class="lede">
-          Stackbox CMS stores content in a structured form so agents can read, summarize,
-          and update pages without guessing at layout or meaning.
-        </p>`,
-    })
-    .slot("articleBody", {
-      defaultContent: `<h2>Why structure matters</h2>
-        <p>
-          Plain HTML is fine for browsers, but agents work better when landmarks, metadata,
-          and content types are explicit. This base template uses slots to mark editable
-          regions with default content agents and tools can read or replace.
-        </p>
-
-        <h2>What to do next</h2>
-        <p>When you extend the project, typical steps look like this:</p>
-        <ul>
-          <li>Define a content model (title, body, tags, dates).</li>
-          <li>Wire a render step that fills slots from stored data.</li>
-          <li>Expose a read API or MCP tools so agents can list and fetch pages safely.</li>
-        </ul>
-
-        <h2>Editing this page</h2>
-        <p>
-          Pages wire modules into template slots via <code>createPage()</code>.
-          Each <code>&lt;slot name=""&gt;</code> marks an editable region; exactly one slot
-          carries <code>data-default</code>.
-        </p>`,
-      default: true,
-    })
-    .slot("author", { defaultContent: `<dd>Stackbox Team</dd>` })
-    .slot("published", {
-      defaultContent: `<dd><time datetime="2026-06-04">June 4, 2026</time></dd>`,
-    })
-    .slot("updated", {
-      defaultContent: `<dd><time datetime="2026-06-04">June 4, 2026</time></dd>`,
-    })
-    .slot("tags", {
-      defaultContent: `<ul class="tags">
-              <li>getting-started</li>
-              <li>agents</li>
-              <li>cms</li>
-            </ul>`,
-    })
-    .html(
-      ({
-        __head,
-        siteName,
-        tagline,
-        articleTitle,
-        articleLede,
-        articleBody,
-        author,
-        published,
-        updated,
-        tags,
-      }) => `<!DOCTYPE html>
+export default createTemplate({
+  site,
+  slots: [
+    { name: "content", options: { required: true, primary: true } },
+    { name: "sidebar" },
+    { name: "footer" },
+  ],
+  render({ head, site, page, slots }) {
+    return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  ${__head}
+  ${head ?? ""}
   <style>${styles}
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      ${siteName}
-      ${tagline}
+      <p class="site-name">${site.config.name}</p>
     </header>
 
-    <main class="has-aside">
-      <article
-        data-content-type="article"
-        data-slug="getting-started"
-      >
-        ${articleTitle}
-        ${articleLede}
-        ${articleBody}
-      </article>
+    <main class="has-sidebar">
+      <div class="content">
+        ${slots.content.render()}
+      </div>
 
-      <aside aria-label="Article metadata">
-        <h2>Metadata</h2>
-        <dl>
-          <dt>Author</dt>
-          ${author}
-          <dt>Published</dt>
-          ${published}
-          <dt>Updated</dt>
-          ${updated}
-          <dt>Tags</dt>
-          <dd>
-            ${tags}
-          </dd>
-        </dl>
+      <aside class="sidebar" aria-label="Sidebar">
+        ${slots.sidebar.render()}
       </aside>
     </main>
 
-    <footer>
-      <p>© 2026 Stackbox CMS · Template: <code>templates/base.template.ts</code></p>
+    <div class="page-footer">
+      ${slots.footer.render()}
+    </div>
+
+    <footer class="site-footer">
+      <p>© 2026 ${site.config.name}</p>
     </footer>
   </div>
 </body>
-</html>`,
-    ),
-);
+</html>`;
+  },
+});

@@ -1,4 +1,4 @@
-import type { Page, PageSource, RenderContext } from "./pages.ts";
+import type { Page, PageSource, RenderContext, SitePage } from "./pages.ts";
 import type { TemplateDescriptor } from "./templates.ts";
 
 export type Module = {
@@ -11,9 +11,9 @@ type ModuleDef<TOptions = undefined> = {
   name: string;
   render(options: TOptions, ctx?: RenderContext): string;
   resolvePages?: (
-    options: TOptions & { template: TemplateDescriptor },
+    options: TOptions & { template: TemplateDescriptor<string, string> },
     ctx: RenderContext,
-  ) => Page[] | Promise<Page[]>;
+  ) => SitePage[] | Promise<SitePage[]>;
 };
 
 export type ModuleOptionsOf<F> = F extends (options?: infer O) => unknown
@@ -26,12 +26,12 @@ export type ModuleFactory<TOptions = undefined> = ((
   options?: TOptions,
 ) => Module) & {
   source?: (
-    options: TOptions & { template: TemplateDescriptor },
+    options: TOptions & { template: TemplateDescriptor<string, string> },
   ) => PageSource;
 };
 
 type ModuleFactoryWithSource<TOptions> = ModuleFactory<TOptions> & {
-  source: (options: TOptions & { template: TemplateDescriptor }) => PageSource;
+  source: (options: TOptions & { template: TemplateDescriptor<string, string> }) => PageSource;
 };
 
 function validateModuleName(name: string): void {
@@ -60,7 +60,7 @@ export function createModule<TOptions = undefined>(
   if (def.resolvePages) {
     const withSource = factory as ModuleFactoryWithSource<TOptions>;
     withSource.source = (
-      options: TOptions & { template: TemplateDescriptor },
+      options: TOptions & { template: TemplateDescriptor<string, string> },
     ) => ({
       __kind: "pageSource" as const,
       resolve: (ctx) => def.resolvePages!(options, ctx),

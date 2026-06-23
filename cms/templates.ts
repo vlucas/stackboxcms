@@ -1,47 +1,96 @@
-import { parseTemplateSlots } from "./parse-template-slots.ts";
-
-export const HEAD_PLACEHOLDER = "<!--__STACKBOX_HEAD__-->";
+import type { z } from "zod";
+import { isSite, type SiteSettings } from "./site.ts";
+import type { PageRenderView } from "./pages.ts";
+import {
+  buildStubSlots,
+  slotSentinel,
+  type TemplateSlotsFrom,
+} from "./slot-handle.ts";
 
 export type SlotOptions = {
-  defaultContent?: string;
-  default?: true;
-  required?: true;
+  required?: boolean;
+  primary?: true;
+  schema?: z.ZodTypeAny;
+};
+
+export type SlotDefinition = {
+  name: string;
+  options?: SlotOptions;
 };
 
 export type SlotMeta = {
   isDefault: boolean;
   required: boolean;
-  defaultContent?: string;
+  schema?: z.ZodTypeAny;
 };
+
+export type TemplateRenderContext<
+  S extends readonly SlotDefinition[] = readonly SlotDefinition[],
+> = {
+  head?: string;
+  site: SiteSettings;
+  page: PageRenderView;
+  slots: TemplateSlotsFrom<S>;
+};
+
+/** Widened render signature stored on descriptors at runtime. */
+export type TemplateRenderFn = (ctx: {
+  head?: string;
+  site: SiteSettings;
+  page: PageRenderView;
+  slots: Record<string, import("./slot-handle.ts").Slot>;
+}) => string;
 
 export type TemplateDescriptor<
   Slots extends string = string,
   RequiredSlots extends Slots = never,
+  Definitions extends readonly SlotDefinition[] = readonly SlotDefinition[],
 > = {
   readonly __kind: "template";
-  html: string;
+  site: SiteSettings;
+  formatPageTitle: (title: string) => string;
+  render: TemplateRenderFn;
   slots: Record<Slots, SlotMeta>;
   requiredSlots: readonly RequiredSlots[];
+  readonly __definitions?: Definitions;
 };
+
+export type SlotNamesFrom<S extends readonly SlotDefinition[]> =
+  S[number]["name"];
+
+export type RequiredSlotNamesFrom<S extends readonly SlotDefinition[]> =
+  Extract<
+    S[number],
+    { options: { required: true } } | { options: { primary: true } }
+  >["name"];
 
 export function isTemplate(value: unknown): value is TemplateDescriptor {
   return (
     typeof value === "object" &&
     value !== null &&
     (value as TemplateDescriptor).__kind === "template" &&
-    typeof (value as TemplateDescriptor).html === "string" &&
+    isSite((value as TemplateDescriptor).site) &&
+    typeof (value as TemplateDescriptor).formatPageTitle === "function" &&
+    typeof (value as TemplateDescriptor).render === "function" &&
     typeof (value as TemplateDescriptor).slots === "object" &&
     (value as TemplateDescriptor).slots !== null &&
     Array.isArray((value as TemplateDescriptor).requiredSlots)
   );
 }
 
+function defaultFormatPageTitle(
+  pageTitle: string,
+  site: SiteSettings,
+): string {
+  const suffix = site.config.titleSuffix;
+  return typeof suffix === "string" ? pageTitle + suffix : pageTitle;
+}
+
 type SlotRegistryEntry = {
   name: string;
   isDefault: boolean;
   required: boolean;
-  defaultContent?: string;
-  fragment: string;
+  schema?: z.ZodTypeAny;
 };
 
 export class TemplateBuildError extends Error {
@@ -51,150 +100,127 @@ export class TemplateBuildError extends Error {
   }
 }
 
-class TemplateBuilderImpl<
-  Slots extends string = never,
-  RequiredSlots extends string = never,
-> {
-  private readonly registry = new Map<string, SlotRegistryEntry>();
+function validateSlotDefinitions(
+  definitions: readonly SlotDefinition[],
+): SlotRegistryEntry[] {
+  if (definitions.length === 0) {
+    throw new TemplateBuildError("template must define at least one slot");
+  }
 
-  slot<const N extends string>(
-    name: N,
-    options?: SlotOptions,
-  ): TemplateBuilderImpl<Slots | N, RequiredSlots>;
-  slot<const N extends string>(
-    name: N,
-    options: SlotOptions & { required: true },
-  ): TemplateBuilderImpl<Slots | N, RequiredSlots | N>;
-  slot<const N extends string>(name: N, options: SlotOptions = {}) {
-    if (!name || name.length === 0) {
-      throw new TemplateBuildError("slot(name, options): name must be non-empty");
+  const entries: SlotRegistryEntry[] = [];
+  const seen = new Set<string>();
+  let primaryCount = 0;
+
+  for (const def of definitions) {
+    if (!def.name || def.name.length === 0) {
+      throw new TemplateBuildError("slot name must be non-empty");
     }
-    if (this.registry.has(name)) {
-      throw new TemplateBuildError(`duplicate slot name "${name}"`);
+    if (seen.has(def.name)) {
+      throw new TemplateBuildError(`duplicate slot name "${def.name}"`);
+    }
+    seen.add(def.name);
+
+    const opts = def.options ?? {};
+    const isDefault = opts.primary === true;
+    if (isDefault) {
+      primaryCount++;
     }
 
-    const defaultContent = options.defaultContent;
-    const dataDefaultAttr = options.default ? " data-default" : "";
-    const inner = defaultContent ?? "";
-    const fragment = `<slot name="${name}"${dataDefaultAttr}>${inner}</slot>`;
-
-    this.registry.set(name, {
-      name,
-      isDefault: options.default === true,
-      required: options.required === true,
-      defaultContent,
-      fragment,
+    entries.push({
+      name: def.name,
+      isDefault,
+      required: opts.required === true || opts.primary === true,
+      schema: opts.schema,
     });
-
-    return this as TemplateBuilderImpl<Slots | N, RequiredSlots>;
   }
 
-  html(
-    fn: (
-      fragments: Record<Slots, string> & { __head: string },
-    ) => string,
-  ): TemplateDescriptor<Slots, RequiredSlots & Slots> {
-    const entries = [...this.registry.values()];
-    const defaultCount = entries.filter((e) => e.isDefault).length;
-
-    if (entries.length === 0) {
-      throw new TemplateBuildError("template must define at least one slot");
-    }
-    if (defaultCount !== 1) {
-      throw new TemplateBuildError(
-        `exactly one slot must have { default: true }; found ${defaultCount}`,
-      );
-    }
-
-    const fragments = { __head: HEAD_PLACEHOLDER } as Record<
-      string,
-      string
-    > & { __head: string };
-    for (const entry of entries) {
-      fragments[entry.name] = entry.fragment;
-    }
-
-    const html = fn(fragments as Record<Slots, string> & { __head: string });
-
-    if (!html.includes(HEAD_PLACEHOLDER)) {
-      throw new TemplateBuildError(
-        `template HTML must include __head placeholder (${HEAD_PLACEHOLDER})`,
-      );
-    }
-
-    const slots = {} as Record<Slots, SlotMeta>;
-    const requiredSlots: (RequiredSlots & Slots)[] = [];
-
-    for (const entry of entries) {
-      slots[entry.name as Slots] = {
-        isDefault: entry.isDefault,
-        required: entry.required,
-        defaultContent: entry.defaultContent,
-      };
-      if (entry.required) {
-        requiredSlots.push(entry.name as RequiredSlots & Slots);
-      }
-    }
-
-    const descriptor: TemplateDescriptor<Slots, RequiredSlots & Slots> = {
-      __kind: "template" as const,
-      html,
-      slots,
-      requiredSlots,
-    };
-
-    validateTemplateSlots(descriptor, entries);
-
-    return descriptor;
+  if (primaryCount !== 1) {
+    throw new TemplateBuildError(
+      `exactly one slot must have options.primary: true; found ${primaryCount}`,
+    );
   }
+
+  return entries;
 }
 
-function validateTemplateSlots(
-  descriptor: TemplateDescriptor<string, string>,
-  entries: SlotRegistryEntry[],
+function validateRenderOutput(
+  html: string,
+  slotNames: readonly string[],
 ): void {
-  const parsed = parseTemplateSlots(descriptor.html);
-  const parsedNames = new Set(parsed.map((s) => s.name));
-  const registryNames = new Set(entries.map((e) => e.name));
-
-  for (const name of registryNames) {
-    if (!parsedNames.has(name)) {
+  for (const name of slotNames) {
+    if (!html.includes(slotSentinel(name))) {
       throw new TemplateBuildError(
-        `slot "${name}" registered but missing from template HTML`,
+        `slot "${name}" must be rendered via slots.${name}.render()`,
       );
     }
-  }
-
-  for (const slot of parsed) {
-    if (!registryNames.has(slot.name)) {
-      throw new TemplateBuildError(
-        `slot "${slot.name}" found in HTML but not registered via .slot()`,
-      );
-    }
-    const meta = descriptor.slots[slot.name];
-    if (!meta) continue;
-
-    if (meta.isDefault !== slot.isDefault) {
-      throw new TemplateBuildError(
-        `default slot mismatch for "${slot.name}" (registry vs parsed HTML)`,
-      );
-    }
-  }
-
-  const defaultSlot = parsed.find((s) => s.isDefault);
-  const registryDefault = entries.find((e) => e.isDefault);
-  if (defaultSlot && registryDefault && defaultSlot.name !== registryDefault.name) {
-    throw new TemplateBuildError("default slot name mismatch");
   }
 }
 
-export function createTemplate<
-  Slots extends string,
-  RequiredSlots extends Slots,
->(
-  setup: (
-    t: TemplateBuilderImpl<never, never>,
-  ) => TemplateDescriptor<Slots, RequiredSlots>,
-): TemplateDescriptor<Slots, RequiredSlots> {
-  return setup(new TemplateBuilderImpl<never, never>());
+const stubPage: PageRenderView = {
+  __kind: "page",
+  path: "/",
+  title: "Template validation",
+};
+
+export function createTemplate<const S extends readonly SlotDefinition[]>(
+  def: {
+    site: SiteSettings;
+    slots: S;
+    title?: (pageTitle: string, site: SiteSettings) => string;
+    render: (ctx: TemplateRenderContext<S>) => string;
+  },
+): TemplateDescriptor<
+  SlotNamesFrom<S>,
+  RequiredSlotNamesFrom<S>,
+  S
+> {
+  if (!isSite(def.site)) {
+    throw new TemplateBuildError(
+      "createTemplate({ site }): site must be created with createSite()",
+    );
+  }
+
+  const formatPageTitle = def.title
+    ? (pageTitle: string) => def.title!(pageTitle, def.site)
+    : (pageTitle: string) => defaultFormatPageTitle(pageTitle, def.site);
+
+  const entries = validateSlotDefinitions(def.slots);
+  const stubSlots = buildStubSlots(def.slots);
+
+  const validationHtml = def.render({
+    site: def.site,
+    page: stubPage,
+    slots: stubSlots,
+  });
+
+  validateRenderOutput(
+    validationHtml,
+    entries.map((entry) => entry.name),
+  );
+
+  const slots = {} as Record<SlotNamesFrom<S>, SlotMeta>;
+  const requiredSlots: RequiredSlotNamesFrom<S>[] = [];
+
+  for (const entry of entries) {
+    slots[entry.name as SlotNamesFrom<S>] = {
+      isDefault: entry.isDefault,
+      required: entry.required,
+      schema: entry.schema,
+    };
+    if (entry.required) {
+      requiredSlots.push(entry.name as RequiredSlotNamesFrom<S>);
+    }
+  }
+
+  return {
+    __kind: "template" as const,
+    site: def.site,
+    formatPageTitle,
+    render: def.render as TemplateRenderFn,
+    slots,
+    requiredSlots,
+    __definitions: def.slots,
+  };
 }
+
+export type { Slot, TemplateSlotsFrom } from "./slot-handle.ts";

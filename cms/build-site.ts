@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { urlPathToOutputFile, resolveSiteDist } from "./paths.ts";
-import { isPage, isPageSource, type Page, type RenderContext } from "./pages.ts";
+import { isPage, isPageSource, type SitePage, type RenderContext } from "./pages.ts";
 import { renderPage } from "./render-page.ts";
 import { loadSite, type SiteSettings } from "./site.ts";
 
@@ -31,7 +31,7 @@ function findPageFiles(pagesDir: string): string[] {
 async function loadPagesFromEntry(
   entryPath: string,
   ctx: RenderContext,
-): Promise<Page[]> {
+): Promise<SitePage[]> {
   const url = pathToFileURL(entryPath).href;
   const imported = await import(url);
   const exported = imported.default;
@@ -50,7 +50,7 @@ async function loadPagesFromEntry(
   );
 }
 
-function assertUniquePaths(pages: Page[]): void {
+function assertUniquePaths(pages: SitePage[]): void {
   const seen = new Map<string, string>();
 
   for (const page of pages) {
@@ -72,11 +72,11 @@ export type BuiltPage = {
 export async function collectPages(
   siteRoot: string,
   site: SiteSettings,
-): Promise<Page[]> {
+): Promise<SitePage[]> {
   const ctx: RenderContext = { siteRoot, site };
   const pagesDir = resolve(siteRoot, "pages");
   const entries = findPageFiles(pagesDir);
-  const pages: Page[] = [];
+  const pages: SitePage[] = [];
 
   for (const entryPath of entries) {
     const entryPages = await loadPagesFromEntry(entryPath, ctx);

@@ -1,6 +1,19 @@
 import { isModule, type Module } from "./modules.ts";
 import type { SiteSettings } from "./site.ts";
-import { isTemplate, type TemplateDescriptor } from "./templates.ts";
+import {
+  isTemplate,
+  type SlotDefinition,
+  type SlotNamesFrom,
+  type RequiredSlotNamesFrom,
+  type TemplateDescriptor,
+} from "./templates.ts";
+import {
+  type DefaultSlotContent,
+  type PageSlotsInput,
+  slotHasContent,
+  SlotContentValidationError,
+  validateSlotContentItem,
+} from "./slot-content.ts";
 
 export type PageMeta = {
   description?: string;
@@ -17,35 +30,43 @@ export type RenderContext = {
   site: SiteSettings;
 };
 
-type SlotContent = Module | string;
-
-function isSlotContent(value: unknown): value is SlotContent {
-  return typeof value === "string" || isModule(value);
-}
-
-function slotHasContent(items: SlotContent[]): boolean {
-  return items.some(
-    (item) => isModule(item) || (typeof item === "string" && item.trim().length > 0),
-  );
-}
-
 export type Page<
   Slots extends string = string,
   RequiredSlots extends Slots = never,
+  Definitions extends readonly SlotDefinition[] = readonly SlotDefinition[],
 > = {
   readonly __kind: "page";
   path: string;
-  template: TemplateDescriptor<Slots, RequiredSlots>;
+  template: TemplateDescriptor<Slots, RequiredSlots, Definitions>;
   title: string;
   meta?: PageMeta;
-  slots: {
-    [K in RequiredSlots]: SlotContent[];
-  } & Partial<Record<Exclude<Slots, RequiredSlots>, SlotContent[]>>;
+  slots: PageSlotsInput<Definitions, RequiredSlots>;
 };
+
+/** Widened page type for site builds mixing templates and required slots. */
+export type SitePage = {
+  readonly __kind: "page";
+  path: string;
+  template: TemplateDescriptor<string, string>;
+  title: string;
+  meta?: PageMeta;
+  slots: Partial<Record<string, DefaultSlotContent[]>>;
+};
+
+/** Page fields passed to template render (slot content lives on `slots`). */
+export type PageRenderView = Omit<Page, "template" | "slots">;
+
+export function toPageRenderView({
+  template: _template,
+  slots: _slots,
+  ...view
+}: SitePage): PageRenderView {
+  return view;
+}
 
 export type PageSource = {
   readonly __kind: "pageSource";
-  resolve(ctx: RenderContext): Page[] | Promise<Page[]>;
+  resolve(ctx: RenderContext): SitePage[] | Promise<SitePage[]>;
 };
 
 export function isPage(value: unknown): value is Page {
@@ -91,11 +112,43 @@ function validatePagePath(path: string): void {
   }
 }
 
+function validatePageSlotContent(
+  template: TemplateDescriptor<string, string>,
+  slots: Partial<Record<string, DefaultSlotContent[]>>,
+): void {
+  const templateSlotNames = new Set(Object.keys(template.slots));
+
+  for (const key of Object.keys(slots)) {
+    if (!templateSlotNames.has(key)) {
+      throw new PageValidationError(`unknown slot "${key}" for this template`);
+    }
+
+    const items = slots[key];
+    if (!Array.isArray(items)) {
+      throw new PageValidationError(
+        `slot "${key}" must be an array of content items`,
+      );
+    }
+
+    const schema = template.slots[key]?.schema;
+    for (const item of items) {
+      try {
+        validateSlotContentItem(key, item, schema);
+      } catch (err) {
+        if (err instanceof SlotContentValidationError) {
+          throw new PageValidationError(err.message);
+        }
+        throw err;
+      }
+    }
+  }
+}
+
 export function createPageSource<TOptions>(def: {
   resolve(
     options: TOptions,
     ctx: RenderContext,
-  ): Page[] | Promise<Page[]>;
+  ): SitePage[] | Promise<SitePage[]>;
 }): (options: TOptions) => PageSource {
   if (typeof def.resolve !== "function") {
     throw new Error("createPageSource(def): resolve is required");
@@ -107,20 +160,37 @@ export function createPageSource<TOptions>(def: {
   });
 }
 
-export function createPage<
-  Slots extends string,
-  RequiredSlots extends Slots,
->(
-  template: TemplateDescriptor<Slots, RequiredSlots>,
+export function createPage(
+  template: TemplateDescriptor<string, string>,
   def: {
     path: string;
     title: string;
     meta?: PageMeta;
-    slots: {
-      [K in RequiredSlots]: SlotContent[];
-    } & Partial<Record<Exclude<Slots, RequiredSlots>, SlotContent[]>>;
+    slots: Partial<Record<string, DefaultSlotContent[]>>;
   },
-): Page<Slots, RequiredSlots> {
+): SitePage;
+export function createPage<const S extends readonly SlotDefinition[]>(
+  template: TemplateDescriptor<
+    SlotNamesFrom<S>,
+    RequiredSlotNamesFrom<S>,
+    S
+  >,
+  def: {
+    path: string;
+    title: string;
+    meta?: PageMeta;
+    slots: PageSlotsInput<S, RequiredSlotNamesFrom<S>>;
+  },
+): Page<SlotNamesFrom<S>, RequiredSlotNamesFrom<S>, S>;
+export function createPage(
+  template: TemplateDescriptor<string, string>,
+  def: {
+    path: string;
+    title: string;
+    meta?: PageMeta;
+    slots: Partial<Record<string, DefaultSlotContent[]>>;
+  },
+): SitePage {
   if (!isTemplate(template)) {
     throw new PageValidationError(
       "template must be created with createTemplate()",
@@ -133,27 +203,7 @@ export function createPage<
     throw new PageValidationError("title is required");
   }
 
-  const slotKeys = Object.keys(def.slots) as Slots[];
-  const templateSlotNames = new Set(Object.keys(template.slots));
-
-  for (const key of slotKeys) {
-    if (!templateSlotNames.has(key)) {
-      throw new PageValidationError(`unknown slot "${key}" for this template`);
-    }
-    const items = def.slots[key as keyof typeof def.slots];
-    if (!Array.isArray(items)) {
-      throw new PageValidationError(
-        `slot "${key}" must be an array of modules or HTML strings`,
-      );
-    }
-    for (const item of items) {
-      if (!isSlotContent(item)) {
-        throw new PageValidationError(
-          `slot "${key}" contains invalid content; use imported modules or HTML strings`,
-        );
-      }
-    }
-  }
+  validatePageSlotContent(template, def.slots);
 
   for (const required of template.requiredSlots) {
     const items = def.slots[required as keyof typeof def.slots];
@@ -173,3 +223,5 @@ export function createPage<
     slots: def.slots,
   };
 }
+
+export { validateSlotContentItem } from "./slot-content.ts";

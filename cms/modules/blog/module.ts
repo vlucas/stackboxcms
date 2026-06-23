@@ -30,19 +30,22 @@ export default createModule<{
     return `<h2>From the blog</h2><ul>${items}</ul>`;
   },
   async resolvePages({ contentPath, pathPrefix, template }, ctx) {
-    const titleSuffix = ctx.site.config.titleSuffix as string;
     const posts = discoverPosts({ contentPath, pathPrefix }, ctx);
 
     return posts.map((post) =>
       createPage(template, {
         path: post.path,
-        title: `${post.title}${titleSuffix}`,
+        title: post.title,
         meta: post.description ? { description: post.description } : undefined,
         slots: {
-          articleTitle: [
-            htmlModule({ html: `<h1>${post.title}</h1>` }),
+          content: [
+            htmlModule({
+              html: `<article data-content-type="article" data-slug="${post.slug}">
+  <h1>${post.title}</h1>
+  ${post.bodyHtml}
+</article>`,
+            }),
           ],
-          articleBody: [htmlModule({ html: post.bodyHtml })],
         },
       }),
     );
